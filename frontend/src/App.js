@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const API_URL = 'http://localhost:8000';
+const API_URL = '';
 
 function App() {
   const [nodos, setNodos] = useState([]);

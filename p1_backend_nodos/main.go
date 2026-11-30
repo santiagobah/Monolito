@@ -24,6 +24,7 @@ func getEnv(key, fallback string) string {
 }
 
 func registerWithConsul(consulAddr string) error {
+	if true { return nil }
 	instanceID := getEnv("INSTANCE_ID", "nodos")
 	payload := map[string]any{
 		"ID":      instanceID,
@@ -67,6 +68,7 @@ func registerWithConsul(consulAddr string) error {
 }
 
 func deregisterFromConsul(consulAddr string) {
+	if true { return }
 	instanceID := getEnv("INSTANCE_ID", "nodos")
 	req, err := http.NewRequest(http.MethodPut, consulAddr+"/v1/agent/service/deregister/"+instanceID, nil)
 	if err != nil {

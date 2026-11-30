@@ -25,6 +25,7 @@ func Handler_nodos(w http.ResponseWriter, r *http.Request) {
 
 		if error_ejec != nil {
 			views.Env_error(w, "Error al crear el nodo "+error_ejec.Error(), 500)
+			return
 		}
 
 		n.Id = id

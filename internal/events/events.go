@@ -1,4 +1,3 @@
-// Package events defines the event contracts shared between services.
 package events
 
 import "time"
