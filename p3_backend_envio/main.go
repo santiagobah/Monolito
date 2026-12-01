@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -14,6 +15,8 @@ import (
 
 	"envios/controllers"
 	"envios/models"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func getEnv(key, fallback string) string {
@@ -85,8 +88,12 @@ func deregisterFromConsul(consulAddr string) {
 }
 
 func main() {
+	initMetrics()
+	shutdownTracing := initTracing()
+
 	models.Conectar_db()
 	models.InitKafka()
+	models.InitClienteEnlaces()
 
 	consulAddr := getEnv("CONSUL_HTTP_ADDR", "http://consul:8500")
 	if err := registerWithConsul(consulAddr); err != nil {
@@ -94,19 +101,26 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/envios", controllers.Handler_envios)
+	mux.HandleFunc("/envios", instrument("/envios", controllers.Handler_envios))
+	mux.Handle("/metrics", promhttp.Handler())
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(200)
 		w.Write([]byte("vivo y coleando"))
 	})
 
-	srv := &http.Server{Addr: ":8080", Handler: mux}
+	tlsConfig, err := loadServerTLSConfig()
+	if err != nil {
+		log.Fatalf("TLS setup failed: %v", err)
+	}
+
+	srv := &http.Server{Addr: ":8080", Handler: mux, TLSConfig: tlsConfig, ErrorLog: log.New(io.Discard, "", 0)}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	go models.IniciarConsumidorKafka(ctx)
 
+	fin := make(chan struct{})
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 	go func() {
@@ -121,10 +135,13 @@ func main() {
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer shutdownCancel()
 		srv.Shutdown(shutdownCtx)
+		shutdownTracing(shutdownCtx)
+		close(fin)
 	}()
 
 	fmt.Println("backend envios prendido en el puerto 8080")
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+	if err := srv.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
+	<-fin
 }

@@ -30,7 +30,7 @@ func Handler_envios(w http.ResponseWriter, r *http.Request) {
 	var pet_env Peticion_envio
 	json.NewDecoder(r.Body).Decode(&pet_env)
 
-	estado_envio, err_envio := models.Envio_paquetes(pet_env.Origen, pet_env.Destino)
+	estado_envio, err_envio := models.Envio_paquetes(r.Context(), pet_env.Origen, pet_env.Destino)
 
 	if err_envio != nil {
 		views.Env_error(w, err_envio.Error(), 400)

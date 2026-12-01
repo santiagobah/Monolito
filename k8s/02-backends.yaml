@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: nodos
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: nodos
@@ -25,18 +25,28 @@ spec:
           env:
             - name: KAFKA_BROKER
               value: "kafka:9092"
+            - name: OTEL_SERVICE_NAME
+              value: "nodos"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://jaeger:4318"
           readinessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 3
             periodSeconds: 5
           livenessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 10
+          volumeMounts:
+            - name: tls-certs
+              mountPath: "/etc/ssl/certs/mtls"
+              readOnly: true
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: mpt-server-secret
 ---
 apiVersion: v1
 kind: Service
@@ -54,7 +64,7 @@ kind: Deployment
 metadata:
   name: enlaces
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: enlaces
@@ -76,18 +86,28 @@ spec:
           env:
             - name: KAFKA_BROKER
               value: "kafka:9092"
+            - name: OTEL_SERVICE_NAME
+              value: "enlaces"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://jaeger:4318"
           readinessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 3
             periodSeconds: 5
           livenessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 10
+          volumeMounts:
+            - name: tls-certs
+              mountPath: "/etc/ssl/certs/mtls"
+              readOnly: true
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: mpt-server-secret
 ---
 apiVersion: v1
 kind: Service
@@ -105,7 +125,7 @@ kind: Deployment
 metadata:
   name: envios
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: envios
@@ -127,18 +147,34 @@ spec:
           env:
             - name: KAFKA_BROKER
               value: "kafka:9092"
+            - name: OTEL_SERVICE_NAME
+              value: "envios"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://jaeger:4318"
           readinessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 3
             periodSeconds: 5
           livenessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 10
+          volumeMounts:
+            - name: tls-certs
+              mountPath: "/etc/ssl/certs/mtls"
+              readOnly: true
+            - name: tls-client-certs
+              mountPath: "/etc/ssl/certs/mtls-client"
+              readOnly: true
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: mpt-server-secret
+        - name: tls-client-certs
+          secret:
+            secretName: mpt-client-secret
 ---
 apiVersion: v1
 kind: Service

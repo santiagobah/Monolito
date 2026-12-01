@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"errors"
 	"strconv"
 	"sync"
@@ -24,23 +25,8 @@ type Enlace_paquetes struct {
 	Destino int `json:"destino"`
 }
 
-func get_enlaces_env() ([]Enlace_paquetes, error) {
-	rows, err_enl_env := DB.Query("SELECT nodo_origen_id, nodo_destino_id FROM enlaces")
-	if err_enl_env != nil {
-		return nil, err_enl_env
-	}
-	defer rows.Close()
-	var lista_enlaces []Enlace_paquetes
-	for rows.Next() {
-		var e_ag Enlace_paquetes
-		rows.Scan(&e_ag.Origen, &e_ag.Destino)
-		lista_enlaces = append(lista_enlaces, e_ag)
-	}
-	return lista_enlaces, nil
-}
-
-func Buscar_ruta_nodos(n_origen, n_destino int) ([]int, error) {
-	enlaces_nodos, err_get_enl := get_enlaces_env()
+func Buscar_ruta_nodos(ctx context.Context, n_origen, n_destino int) ([]int, error) {
+	enlaces_nodos, err_get_enl := get_enlaces_env(ctx)
 	if err_get_enl != nil {
 		return nil, err_get_enl
 	}
@@ -93,8 +79,8 @@ func Buscar_ruta_nodos(n_origen, n_destino int) ([]int, error) {
 	return ruta_n, nil
 }
 
-func Envio_paquetes(n_origen, n_destino int) (Paquete, error) {
-	ruta_nodos, err_env_paq := Buscar_ruta_nodos(n_origen, n_destino)
+func Envio_paquetes(ctx context.Context, n_origen, n_destino int) (Paquete, error) {
+	ruta_nodos, err_env_paq := Buscar_ruta_nodos(ctx, n_origen, n_destino)
 
 	if err_env_paq != nil {
 		return Paquete{}, err_env_paq
