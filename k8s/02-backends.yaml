@@ -23,6 +23,8 @@ spec:
           ports:
             - containerPort: 8080
           env:
+            - name: MTLS
+              value: "true"
             - name: KAFKA_BROKER
               value: "kafka:9092"
             - name: OTEL_SERVICE_NAME
@@ -84,6 +86,8 @@ spec:
           ports:
             - containerPort: 8080
           env:
+            - name: MTLS
+              value: "true"
             - name: KAFKA_BROKER
               value: "kafka:9092"
             - name: OTEL_SERVICE_NAME
@@ -145,6 +149,8 @@ spec:
           ports:
             - containerPort: 8080
           env:
+            - name: MTLS
+              value: "true"
             - name: KAFKA_BROKER
               value: "kafka:9092"
             - name: OTEL_SERVICE_NAME

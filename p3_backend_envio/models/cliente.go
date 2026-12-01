@@ -50,6 +50,10 @@ func loadClientTLSConfig() (*tls.Config, error) {
 }
 
 func InitClienteEnlaces() {
+	if os.Getenv("MTLS") != "true" {
+		return
+	}
+
 	config, err := loadClientTLSConfig()
 	if err != nil {
 		log.Fatalf("Failed to load client TLS credentials: %v", err)
@@ -61,7 +65,7 @@ func InitClienteEnlaces() {
 	}
 }
 
-func get_enlaces_env(ctx context.Context) ([]Enlace_paquetes, error) {
+func get_enlaces_http(ctx context.Context) ([]Enlace_paquetes, error) {
 	ctx, span := otel.Tracer("mpt").Start(ctx, "GET enlaces", trace.WithSpanKind(trace.SpanKindClient))
 	defer span.End()
 

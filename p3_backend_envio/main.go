@@ -108,12 +108,15 @@ func main() {
 		w.Write([]byte("vivo y coleando"))
 	})
 
-	tlsConfig, err := loadServerTLSConfig()
-	if err != nil {
-		log.Fatalf("TLS setup failed: %v", err)
+	srv := &http.Server{Addr: ":8080", Handler: mux}
+	if getEnv("MTLS", "false") == "true" {
+		tlsConfig, err := loadServerTLSConfig()
+		if err != nil {
+			log.Fatalf("TLS setup failed: %v", err)
+		}
+		srv.TLSConfig = tlsConfig
+		srv.ErrorLog = log.New(io.Discard, "", 0)
 	}
-
-	srv := &http.Server{Addr: ":8080", Handler: mux, TLSConfig: tlsConfig, ErrorLog: log.New(io.Discard, "", 0)}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -140,7 +143,11 @@ func main() {
 	}()
 
 	fmt.Println("backend envios prendido en el puerto 8080")
-	if err := srv.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
+	listen := srv.ListenAndServe
+	if srv.TLSConfig != nil {
+		listen = func() error { return srv.ListenAndServeTLS("", "") }
+	}
+	if err := listen(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
 	<-fin

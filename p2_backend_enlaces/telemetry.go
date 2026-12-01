@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -43,6 +44,10 @@ func initMetrics() {
 }
 
 func initTracing() func(context.Context) error {
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
+		return func(context.Context) error { return nil }
+	}
+
 	exporter, err := otlptracehttp.New(context.Background())
 	if err != nil {
 		log.Printf("tracing desactivado: %v", err)
